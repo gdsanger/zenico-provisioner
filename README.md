@@ -161,7 +161,7 @@ gibt nur einen Log-Hinweis aus.
 Neben `pending` pollt der Agent im selben Loop `GET
 /api/instances/to-deprovision/` — Instanzen, die Zenico.admin zum
 vollständigen Abbau freigegeben hat. **Ob** eine Instanz dort landet
-(sofortiger Abbau nach Trial-Ende ohne Zahlung, oder erst nach 30 Tagen
+(sofortiger Abbau nach Trial-Ende ohne Zahlung, oder erst nach 90 Tagen
 Read-Only-Grace-Period nach einer Kündigung) entscheidet ausschließlich
 Zenico.admin — dieser Agent kennt den Unterschied nicht und fährt in
 beiden Fällen denselben Hard-Delete:
@@ -183,7 +183,7 @@ erledigten Teilschritten.
 
 **Datenverlust ist hier beabsichtigt und endgültig** (DSGVO-Löschung,
 siehe CLAUDE.md). Der Read-Only-Zustand vor dem Abbau (`suspended`,
-inkl. 30-Tage-Grace-Period und Reaktivierungsmöglichkeit) wird
+inkl. 90-Tage-Grace-Period und Reaktivierungsmöglichkeit) wird
 vollständig in Zenico.admin verwaltet — sobald eine Instanz hier über
 `to-deprovision` auftaucht, ist die Frist bereits final abgelaufen.
 
