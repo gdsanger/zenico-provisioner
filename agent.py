@@ -9,7 +9,7 @@ bereit. Läuft auf dem Docker-Host selbst (kein SSH).
 Zusätzlich pollt der Agent Instanzen mit Status "deprovisioning"
 (GET /api/instances/to-deprovision/) und baut sie vollständig ab (Hard-
 Delete: Container + Volumes + Verzeichnis + NPM-Proxy-Host). Ob eine
-Instanz dort landet — sofort nach Trial-Ende oder erst nach 30 Tagen
+Instanz dort landet — sofort nach Trial-Ende oder erst nach 90 Tagen
 Grace-Period nach einer Kündigung — entscheidet ausschließlich
 Zenico.admin; der Agent kennt diesen Unterschied nicht und baut in beiden
 Fällen gleich ab.
@@ -140,7 +140,7 @@ def report_failure(instance_id, message):
 def fetch_to_deprovision():
     """Analog zu fetch_pending(): Instanzen, die Zenico.admin zum Abbau
     freigegeben hat (Status 'deprovisioning') — egal ob Pfad A (Trial ohne
-    Zahlung) oder Pfad B (Kündigung nach 30 Tagen Grace-Period), siehe
+    Zahlung) oder Pfad B (Kündigung nach 90 Tagen Grace-Period), siehe
     CLAUDE.md."""
     resp = session.get(f"{ADMIN_API_URL}/api/instances/to-deprovision/", timeout=10)
     resp.raise_for_status()
