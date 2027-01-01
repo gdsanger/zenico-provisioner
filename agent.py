@@ -329,6 +329,23 @@ def _existing_env_value(env_path, key):
     return match.group(1) if match else None
 
 
+def check_directory_owner(instance, target_dir, allow_unknown):
+    """Stellt sicher, dass das Verzeichnis wirklich zu dieser Instanz gehört.
+
+    Zenico.admin garantiert Slugs von Sub-Instanzen nur pro Kunde, das
+    Verzeichnis heißt aber nur nach dem Slug. Ohne diese Prüfung könnten zwei
+    Kunden mit gleichem Slug dieselben Container bekommen oder der Abbau des
+    einen die Daten des anderen löschen."""
+    env_path = target_dir / ".env"
+    owner = _existing_env_value(env_path, "ZENICO_INSTANCE_ID")
+    if owner == instance["id"] or (not owner and allow_unknown):
+        return
+    raise RuntimeError(
+        f"{target_dir} gehört laut .env zu Instanz {owner or 'unbekannt'}, "
+        f"nicht zu {instance['id']} — bitte manuell prüfen"
+    )
+
+
 def allocate_web_port(target_dir):
     """Vergibt einen kollisionsfreien Host-Port für den web-Service im
     Multi-Host-Modus (INSTANCE_FORWARD_HOST gesetzt).
@@ -455,6 +472,7 @@ def provision(instance):
     slug = instance["slug"]
     target_dir = INSTANCES_DIR / slug
     target_dir.mkdir(parents=True, exist_ok=True)
+    check_directory_owner(instance, target_dir, allow_unknown=True)
 
     log.info("Provisioniere Instanz %s (%s)", slug, instance["fqdn"])
 
@@ -477,9 +495,9 @@ def provision(instance):
 
 def docker_compose_down(target_dir):
     """Fährt die Instanz-Container herunter und entfernt dabei die Volumes
-    (Postgres-/Redis-Daten) — Hard-Delete gemäß CLAUDE.md (DSGVO-Löschung,
-    keine Aufbewahrungsfrist auf Docker-Ebene, die läuft ausschließlich als
-    Read-Only-Grace-Period vorher in Zenico.admin)."""
+    (Postgres-Daten, hochgeladene Dateien) — Hard-Delete gemäß CLAUDE.md
+    (DSGVO-Löschung, keine Aufbewahrungsfrist auf Docker-Ebene, die läuft
+    ausschließlich als Read-Only-Grace-Period vorher in Zenico.admin)."""
     subprocess.run(
         ["docker", "compose", "down", "-v"],
         cwd=target_dir, check=True, capture_output=True, text=True,
@@ -496,7 +514,10 @@ def deprovision(instance):
 
     log.info("De-provisioniere Instanz %s (%s)", slug, instance.get("fqdn"))
 
-    if (target_dir / "docker-compose.yml").exists():
+    has_compose = (target_dir / "docker-compose.yml").exists()
+    check_directory_owner(instance, target_dir, allow_unknown=not has_compose)
+
+    if has_compose:
         docker_compose_down(target_dir)
     else:
         log.info("Kein docker-compose.yml für %s gefunden, überspringe Container-Teardown", slug)

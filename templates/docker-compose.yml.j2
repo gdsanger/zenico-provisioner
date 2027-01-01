@@ -18,6 +18,8 @@ services:
     command: ["web"]
     restart: unless-stopped
     env_file: .env
+    volumes:
+      - media_data:/app/media
     depends_on:
       - db
       - redis
@@ -35,6 +37,8 @@ services:
     command: ["worker"]
     restart: unless-stopped
     env_file: .env
+    volumes:
+      - media_data:/app/media
     depends_on:
       - db
       - redis
@@ -50,6 +54,8 @@ services:
 
 volumes:
   db_data:
+  # Hochgeladene Dateien: web schreibt, worker liest sie für den Suchindex
+  media_data:
 
 {% if not web_port %}
 networks:
